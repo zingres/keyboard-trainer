@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Piano Song Notes</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Music&display=swap">
 <style>
 /* Redesign (Dec 2026): header with section tabs, song list left, practice in the middle, settings on the right. Keys stay ivory in both themes. Purple = the note to play next. */
 :root{
@@ -234,7 +234,11 @@ body:has(#book:not([hidden])) .settings{display:none}
 .bar .nc.two{flex-direction:row; padding:0; gap:2px; background:transparent; border:0}
 .bar .nc.two .h{flex:1; display:flex; flex-direction:column; justify-content:center; padding:4px 5px; border-radius:8px; background:var(--hover)}
 .bar .nc.ext{background:transparent; border:1.5px dashed var(--btn-line)}
-.bar .nc.ext::after,.bar .nc.held::after{content:""; position:absolute; left:7px; right:7px; bottom:4px; height:3px; border-radius:2px; background:var(--accent); opacity:.6}
+.bar .nc{padding-bottom:16px}
+/* Beat markers: one equal segment per beat the box lasts, so a 2- or 3-beat hold can be counted at a glance */
+.beats{position:absolute; left:7px; right:7px; bottom:5px; display:flex; gap:4px; pointer-events:none}
+.beats i{flex:1; height:5px; border-radius:3px; background:var(--accent); opacity:.75}
+.nc.ext .beats i{opacity:.4}
 .bar .nc.rest{background:transparent; border:1.5px dashed var(--line); align-items:center; color:var(--muted); font-size:13px}
 .bar .nc.inst{min-height:34px; background:transparent; border:1.5px dashed var(--line)}
 .bar .nc.blank{background:transparent; border:0; min-height:0}
@@ -242,7 +246,8 @@ body:has(#book:not([hidden])) .settings{display:none}
 .nn sub{font-size:10.5px; color:var(--muted); margin-left:1px; vertical-align:baseline; position:relative; top:2px}
 .nn .br{color:var(--muted)}
 .du{font-size:12px; line-height:1.2; color:var(--muted); white-space:nowrap}
-.du i{font-style:normal; font-size:15px; color:var(--ink); margin-right:3px}
+.du{display:flex; align-items:center; gap:2px}
+.du i{font-style:normal; font-family:"Noto Music",var(--font-body); font-size:22px; line-height:22px; height:22px; display:inline-flex; align-items:center; color:var(--ink); margin-right:2px}
 .sg{font:500 11px/1.2 var(--font-mono); color:var(--muted); white-space:nowrap}
 .book[data-sg="off"] .sg{display:none}
 .wc{font-size:14px; line-height:1.3; padding:0 2px; min-height:18px; white-space:nowrap; display:flex; gap:4px}
@@ -990,6 +995,7 @@ var BOOK=[{"id":"B1.1","t":"Hare Kṛṣṇa Mahā-mantra","pos":"B1","tal":"Keh
     else if(/[rgdn]/.test(base)) t='<u>'+t+'</u>';
     return '<span class="sg">'+t+'</span>';
   }
+  function beatMarks(n){ var h='<span class="beats" aria-hidden="true">'; for(var b=0;b<n;b++) h+='<i></i>'; return h+'</span>'; }
   function durLabel(d,six){
     var q=six?d/2:d; // length in quarter notes
     var map={0.25:['𝅘𝅥𝅯','16th note'],0.5:['♪','8th note'],0.75:['♪.','dotted 8th note'],1:['♩','quarter note'],1.5:['♩.','dotted quarter note'],2:['𝅗𝅥','half note'],3:['𝅗𝅥.','dotted half note'],4:['𝅝','whole note']};
@@ -1039,13 +1045,13 @@ var BOOK=[{"id":"B1.1","t":"Hare Kṛṣṇa Mahā-mantra","pos":"B1","tal":"Keh
         if(bt==='-'){
           // a hold that starts the bar (tied over the bar line) or follows a two-note beat
           var j=k; while(j+1<b&&beats[j+1]==='-') j++;
-          o+='<div class="nc ext" style="grid-row:'+row+';grid-column:'+col+' / span '+(j-k+1)+'" title="keep holding"></div>';
+          o+='<div class="nc ext" style="grid-row:'+row+';grid-column:'+col+' / span '+(j-k+1)+'" title="keep holding for '+(j-k+1)+(j-k?' beats':' beat')+'">'+beatMarks(j-k+1)+'</div>';
           k=j; continue;
         }
         if(bt.length===1){
           var e=k; while(e+1<b&&beats[e+1]==='-') e++;
           var tied=(e+1===b&&b<N&&beats[b]==='-');
-          o+='<div class="nc'+(e>k||tied?' held':'')+'" style="grid-row:'+row+';grid-column:'+col+' / span '+(e-k+1)+'">'+noteHtml(bt[0],durs[k][0].d,six)+'</div>';
+          o+='<div class="nc'+(e>k||tied?' held':'')+'" style="grid-row:'+row+';grid-column:'+col+' / span '+(e-k+1)+'">'+noteHtml(bt[0],durs[k][0].d,six)+beatMarks(e-k+1)+'</div>';
           k=e;
         } else {
           o+='<div class="nc two" style="grid-row:'+row+';grid-column:'+col+'">'+bt.map(function(n,x){return '<div class="h">'+noteHtml(n,durs[k][x].d,six)+'</div>';}).join('')+'</div>';
